@@ -1,6 +1,6 @@
 # cloor · Cloudflare Workers 重构计划
 
-状态：已实施（Phase 0–3 完成，验证全绿；Phase 4 部署待 Cloudflare 登录）。见 §10 实施记录。
+状态：已上线（Phase 0–4 全部完成；GitHub 推送自动构建部署已验证）。见 §10 实施记录。
 
 ## 0. 决策记录（重构前，已由 FactrueSolin 在讨论中确认）
 
@@ -222,7 +222,6 @@ Workers 里用 `createImageBitmap`/`OffscreenCanvas` 取像素再做线性平均
 
 ### 待办
 
-- **Phase 4 部署**：需用户执行 `npx wrangler@4 login` 后 `npx wrangler@4 deploy`（免费套餐，见 D3）；本次实施未代用户登录或发布。
 - 手动验证项（计划 §Phase 3）：真实系统剪贴板粘贴、手机上传、WASM 加载失败提示，需人工确认。
 - 可选后续：WASM 文件名内容 hash + 长缓存（当前文件名固定，依赖默认 ETag 协商缓存）。
 
@@ -230,5 +229,13 @@ Workers 里用 `createImageBitmap`/`OffscreenCanvas` 取像素再做线性平均
 
 - 删除 `src/server.rs`、`src/main.rs`、`[[bin]]`、`server`/`wasm` feature 门及 axum/tokio/tower/serde_json 依赖；wasm-bindgen 导出层无条件编译，构建命令简化为 `cargo build --release --target wasm32-unknown-unknown --lib`。
 - 5 条 HTTP 测试随传输层删除；核心规则测试不受影响：原生 **17 通过** + WASM 对拍 **8 通过**，clippy/fmt/`node --check` 全绿；浏览器冒烟（静态服务器模式）全部 PASS。
+
+### Phase 4 完成：上线与自动构建（2026-11-28）
+
+- **线上地址**：<https://cloor.actrue.workers.dev>（免费套餐 assets-only，符合 D3）。首次部署用本机 wrangler OAuth 完成；实测首页/WASM 200（`application/wasm`）。
+- **发布卫生**：新增 `web/.assetsignore` 排除 `.hallmark/` 设计工具产物（首次部署曾误发布，已排除并重部，线上 404 确认）。
+- **自动构建**：`.github/workflows/deploy.yml`——推送 `master` 触发 fmt/clippy → 原生核心测试 → 从源码重建 WASM → WASM 对拍 → `wrangler deploy`。仓库 Secrets：`CLOUDFLARE_API_TOKEN`（用户创建，Workers Scripts Edit 权限）+ `CLOUDFLARE_ACCOUNT_ID`。
+- **端到端验证**：GitHub Actions 实跑全绿（2m14s，17 原生 + 8 对拍），CI 部署新版本后线上复核 200。CI 用最新 stable Rust 重建，WASM 体积与本机略有差异（998 KB vs 977 KB），对拍测试保证行为一致。
+- 小尾巴（不阻塞）：GitHub 提示 `actions/checkout@v4`、`wrangler-action@v3` 的 Node 20 已弃用（被强制跑在 Node 24），后续可升版本。
 - 本地预览入口改为 `npx wrangler@4 dev`（assets-only，无需登录）；README 同步改写。
 - 对拍基准不再依赖本机 API：WASM 测试的期望值是硬编码的原生结果（如 `[156,0,213]`），且核心规则测试与 WASM 跑的是同一份代码。
