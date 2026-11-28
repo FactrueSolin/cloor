@@ -2,17 +2,19 @@
 
 一个 Rust 驱动的个人配色工作台。粘贴、上传或拖入图片，查看原图的平均色和补色，复制 HEX 色值，下载与原图同尺寸的补色纯色 PNG。
 
+计算全部在浏览器内完成：Rust 核心编译为 WebAssembly，在专用 Web Worker 中解码与分析，**图片不发送到任何服务器、不落盘**。站点是纯静态资源，可部署到 Cloudflare Workers 免费套餐（$0/月，静态资源请求免费不限量）。
+
 ## 运行
 
-需要支持 Rust 2024 edition 的工具链（建议当前 stable）。
+项目没有服务端代码：Rust 核心只编译为浏览器 WASM，站点是纯静态资源。需要支持 Rust 2024 edition 的工具链（建议当前 stable）来构建 WASM；页面运行时零 Node 依赖、无前端打包工具、外部字体或网络资源。
+
+WASM 产物已入库（`web/wasm/`，约 955 KB，gzip 后约 319 KB），克隆后无需构建即可本地预览：
 
 ```sh
-cargo run
+npx wrangler@4 dev
 ```
 
-打开 <http://127.0.0.1:3000>，在页面按 **Ctrl+V / Cmd+V** 粘贴剪贴板中的图片。复制图片本身或截屏即可；只复制文件路径、网页链接或文字不会提供图片数据。也可以上传或拖拽文件。
-
-服务只监听本机 `127.0.0.1`，图片发送到本机 Rust 服务处理，不保存到磁盘、不上传第三方。页面无需 Node、前端打包工具、外部字体或网络资源；首次 Cargo 构建需要下载依赖。页面资源嵌入可执行文件，修改 `web/` 后需重新运行 `cargo run`。
+打开 <http://127.0.0.1:8787>（assets-only 本地预览无需登录 Cloudflare），在页面按 **Ctrl+V / Cmd+V** 粘贴剪贴板中的图片。复制图片本身或截屏即可；只复制文件路径、网页链接或文字不会提供图片数据。也可以上传或拖拽文件。也可以用任意静态服务器托管 `web/`（`.wasm` 需以 `application/wasm` MIME 提供；MIME 不符时 WASM 加载会退化为较慢的兼容路径）。
 
 ## 配色历史与对比
 
@@ -31,9 +33,32 @@ cargo run
 - 黑、白、灰没有有效色相，补色仍为原来的中性色。结果最终量化为 8 位 sRGB，显示的 OKLCH 值是量化前的计算值，可能存在微小舍入差异。
 - 这是 OKLCH 色相对置规则，不是 RGB 的 `255 - channel` 反相，也不是传统颜料色轮。
 
-支持 PNG、JPEG、WebP、GIF，动画使用第一帧。保留 16 位 PNG 的通道和 Alpha 精度，直到最终颜色输出才量化为 8 位。单文件不超过 **20 MiB**，解码图像不超过 **1600 万像素**，在读取元数据之前设置 **128 MiB** 的解码分配预算。该预算是解码器的尽力限制，不是进程总内存的硬上限。同时最多处理两项图像任务。纯色 PNG 导出保留宽高，不保留原图透明度。
+支持 PNG、JPEG、WebP、GIF，动画使用第一帧。保留 16 位 PNG 的通道和 Alpha 精度，直到最终颜色输出才量化为 8 位。单文件不超过 **20 MiB**，解码图像不超过 **1600 万像素**，在读取元数据之前设置 **128 MiB** 的解码分配预算。该预算是解码器的尽力限制，不是进程总内存的硬上限。浏览器内一次分析一张图片，粘贴新图会终止上一张的计算；16MP 大图在桌面 Chromium 实测约 2 秒（含 WASM 初始化），期间界面不阻塞。纯色 PNG 导出保留宽高，不保留原图透明度。
 
 当前按解码后的像素作为 sRGB 处理；不做 ICC 色彩管理、EXIF 方向校正或广色域转换。因此广色域照片与专业图像软件的读数可能不同；需要严格配色时先导出为标准 sRGB 图片。
+
+## 重建 WASM
+
+`web/wasm/` 已入库，日常运行无需重建。修改 Rust 核心后：
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --release --target wasm32-unknown-unknown --lib
+wasm-bindgen --target web --out-dir web/wasm target/wasm32-unknown-unknown/release/cloor.wasm
+```
+
+`wasm-bindgen` CLI 版本必须与 `Cargo.toml` 中锁定的 `wasm-bindgen = "=0.2.121"` 一致（`cargo install wasm-bindgen-cli --version 0.2.121`）；升级时两者同步。产物请一并提交。
+
+## 部署到 Cloudflare Workers
+
+纯静态托管（assets-only，无 Worker 脚本），免费套餐即可，无 CPU 计费、无 KV/R2/D1：
+
+```sh
+npx wrangler@4 login
+npx wrangler@4 deploy
+```
+
+配置见 `wrangler.jsonc`；部署前确认 `web/wasm/` 是最新构建。部署后获得免费 `*.workers.dev` 子域名；自定义域名可选。回滚用 `npx wrangler@4 rollback`。
 
 ## 验证
 
@@ -44,14 +69,20 @@ cargo fmt --check
 node --check web/app.js
 ```
 
-Rust 测试覆盖线性平均、Alpha 权重、中性色、色相旋转、色域映射、16 位 PNG 精度、解码预算、动画首帧、上传错误和 PNG 导出像素／尺寸。粘贴依赖浏览器实际收到图片剪贴板数据；移动端可使用上传入口。
+Rust 测试在本机原生运行，覆盖线性平均、Alpha 权重、中性色、色相旋转、色域映射、16 位 PNG 精度、解码预算、动画首帧、上传错误和 PNG 导出像素／尺寸——与浏览器 WASM 是同一份核心代码。
 
-可选浏览器检查（需要 Python、`Pillow`、`playwright` 和 Playwright Chromium）：
+WASM 对拍测试（需要 wasm32 target、匹配的 `wasm-bindgen-test-runner` 和 Node；在 Node 中无头运行，无需浏览器驱动）：
+
+```sh
+cargo test --release --target wasm32-unknown-unknown --lib
+```
+
+可选浏览器检查（需要 Python、`Pillow`、`playwright` 和 Playwright Chromium；不再构建 Rust 后端，直接静态托管 `web/`）：
 
 ```sh
 python tests/browser_smoke.py
 ```
 
-如果端口 3000 已有本项目的 Rust 服务运行，可用 `python tests/browser_smoke.py --existing-backend`：测试使用最新本地页面文件和现有服务的真实 API，不重启或关闭现有服务。此模式不验证现有可执行文件内嵌的静态资源。
+如果端口 3000 已有托管 `web/` 的静态服务（例如 `npx wrangler@4 dev --port 3000`）运行，可用 `python tests/browser_smoke.py --existing-backend`：测试直接使用现有服务，不启动或关闭它。
 
-测试会构建并临时启动本机服务，检查上传、图片粘贴事件、拖拽事件、错误恢复、多个屏幕宽度，以及真实下载 PNG 的每个像素和尺寸。还会检查历史刷新保留、四组对比、恢复导出、20 条上限、删除与清空确认、跨标签页同步、键盘焦点和存储异常回退；备注覆盖多行保存、纯文本安全显示、刷新保留、取消／Esc、清空及编辑期间记录被删除。默认模式要求端口 3000 空闲，测试完成后关闭临时服务。截图和下载文件存放在被 Git 忽略的 `target/browser-smoke/`。粘贴／拖拽使用模拟的浏览器事件，复制测试只验证写入函数调用，不读写系统剪贴板；实际截图粘贴与系统复制需要手动确认。
+测试检查上传、图片粘贴事件、拖拽事件、错误恢复、多个屏幕宽度、真实下载 PNG 的每个像素和尺寸，以及 16 位 PNG 低 Alpha 精度在浏览器 WASM 路径下的结果。还会检查历史刷新保留、四组对比、恢复导出、20 条上限、删除与清空确认、跨标签页同步、键盘焦点和存储异常回退；备注覆盖多行保存、纯文本安全显示、刷新保留、取消／Esc、清空及编辑期间记录被删除。默认模式要求端口 3000 空闲，测试完成后关闭临时服务。截图和下载文件存放在被 Git 忽略的 `target/browser-smoke/`。粘贴／拖拽使用模拟的浏览器事件，复制测试只验证写入函数调用，不读写系统剪贴板；实际截图粘贴与系统复制需要手动确认。

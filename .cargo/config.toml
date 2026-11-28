@@ -1,0 +1,7 @@
+# WASM parity tests run headless in Node (already a dev dependency for
+# `node --check web/app.js`); no browser driver needed.
+[target.wasm32-unknown-unknown]
+runner = "wasm-bindgen-test-runner"
+
+[env]
+WASM_BINDGEN_USE_NODE_EXPERIMENTAL = "1"

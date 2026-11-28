@@ -1,6 +1,6 @@
 # cloor · Cloudflare Workers 重构计划
 
-状态：方向已确认（见 §0 决策记录），待实施。
+状态：已实施（Phase 0–3 完成，验证全绿；Phase 4 部署待 Cloudflare 登录）。见 §10 实施记录。
 
 ## 0. 决策记录（重构前，已由 FactrueSolin 在讨论中确认）
 
@@ -34,6 +34,10 @@
 2. 免费额度或静态资源限制不够用（个人工具场景预计不会发生）。
 
 除上述触发条件外，本次重构及部署的经常性成本为 **$0**。
+
+### D4 · 评审决策：不保留原生服务（2026-07-14，评审线程意见，FactrueSolin 确认执行）
+
+「此版本无需保留原生，是全面 cloudflare worker 化」。删除 axum/tokio 传输层、本机二进制与 `/api/*` 参考实现；项目只剩 Rust 核心（编译为浏览器 WASM）+ 纯静态 Workers 部署。§5 Phase 2 第 5 步（本机 axum 简化为静态服务）与 §7 「本机服务模式回退」被本决策取代。核心规则测试仍在本机原生 `cargo test` 运行（同一份代码，不构成产品意义上的原生支持）；本地预览改用 `npx wrangler@4 dev` 或任意静态服务器。
 
 ## 1. 现状盘点
 
@@ -186,3 +190,45 @@ Workers 里用 `createImageBitmap`/`OffscreenCanvas` 取像素再做线性平均
 - 不改颜色算法、不改历史/备注/对比功能。
 - 不做 ICC/EXIF/广色域支持（现状即不支持，保持 README 声明）。
 - 不引入前端框架或打包器；页面运行时仍零 Node 依赖。
+
+## 10. 实施记录（2026-07-14）
+
+### 落地结构与计划的差异（均为等价或更优选择）
+
+- **单 crate + feature 门**而非 workspace：`server`（默认，axum/tokio）与 `wasm`（wasm-bindgen/serde-wasm-bindgen）两个 feature；wasm 构建 `--no-default-features --features wasm` 不拉任何 HTTP 依赖。规模小，避免 workspace 开销。
+- **CoreError 三variant**（`Invalid(String) / TooLarge / Internal(String)`）而非 §4 草拟的六variant：现有文案全部保留，状态码映射只区分 400/413/500 三类，一一对应；细分 variant 不携带额外信息。
+- **构建用 cargo + wasm-bindgen CLI**（本机已有 0.2.121）而非 wasm-pack；`Cargo.toml` 锁定 `wasm-bindgen = "=0.2.121"`，升级需与 CLI 同步。
+- **bin 改名 `cloor-server`**：同名 cdylib + bin 在 MSVC 上 PDB 文件名冲突（cargo 警告未来会成硬错误）。`cargo run` 不受影响。
+- **本机 `/api/*` 保留为原生参考实现**（§5 允许的「仅留作测试」）：HTTP 测试与对拍基准不删；部署产物不含任何 API。
+- **取消语义**：`cancelWork()` 终止 Web Worker 并清空 pending 请求，下次请求懒重建；`generation` 竞态守卫原样保留。
+
+### Phase 0 实测（桌面 Chromium，本机）
+
+| 指标 | 实测 | 计划估计 |
+| --- | --- | --- |
+| WASM 体积（wasm-bindgen 处理后） | 955 KB | 1–3 MB |
+| gzip 后 | **319 KB** | 约 1 MB |
+| 16MP（4000×4000）上传→出结果 | 约 1.9 s（含 Worker 启动 + WASM 初始化，两次测量 1.97/1.91 s） | 数百 ms–秒级 |
+| 16MP 纯色 PNG 导出+下载 | 0.23 s | — |
+
+`image` 四格式解码器在 `wasm32-unknown-unknown` 编译、运行均正常；Web Worker 方案成立，UI 不阻塞。
+
+### 验证结果
+
+- 原生：`cargo test` 22 通过（含新增 core 上传上限/全透明文案测试）；`cargo clippy --all-targets -- -D warnings`、`cargo fmt --check`、`node --check web/app.js` 全绿。
+- WASM 对拍：`cargo test --release --target wasm32-unknown-unknown --no-default-features --features wasm --lib` 8 通过（Node 无头，`WASM_BINDGEN_USE_NODE_EXPERIMENTAL=1` 已写入 `.cargo/config.toml`）；含 16 位低 Alpha `[156,0,213]`、全透明报错、色域标记、render 逐字节一致。
+- 浏览器冒烟：`python tests/browser_smoke.py` 全部 PASS，且对静态服务器与 `cargo run`（`--existing-backend`）各跑一遍；新增手工构造 16 位 RGBA PNG 的浏览器端到端精度用例（期望 `#9C00D5`）。冒烟不再构建 Rust 后端。
+- 部署配置：`npx wrangler@4 deploy --dry-run` 通过，产物为 assets-only 的 no-op worker + `web/` 静态资源。
+
+### 待办
+
+- **Phase 4 部署**：需用户执行 `npx wrangler@4 login` 后 `npx wrangler@4 deploy`（免费套餐，见 D3）；本次实施未代用户登录或发布。
+- 手动验证项（计划 §Phase 3）：真实系统剪贴板粘贴、手机上传、WASM 加载失败提示，需人工确认。
+- 可选后续：WASM 文件名内容 hash + 长缓存（当前文件名固定，依赖默认 ETag 协商缓存）。
+
+### 评审后调整（D4：移除原生支持）
+
+- 删除 `src/server.rs`、`src/main.rs`、`[[bin]]`、`server`/`wasm` feature 门及 axum/tokio/tower/serde_json 依赖；wasm-bindgen 导出层无条件编译，构建命令简化为 `cargo build --release --target wasm32-unknown-unknown --lib`。
+- 5 条 HTTP 测试随传输层删除；核心规则测试不受影响：原生 **17 通过** + WASM 对拍 **8 通过**，clippy/fmt/`node --check` 全绿；浏览器冒烟（静态服务器模式）全部 PASS。
+- 本地预览入口改为 `npx wrangler@4 dev`（assets-only，无需登录）；README 同步改写。
+- 对拍基准不再依赖本机 API：WASM 测试的期望值是硬编码的原生结果（如 `[156,0,213]`），且核心规则测试与 WASM 跑的是同一份代码。

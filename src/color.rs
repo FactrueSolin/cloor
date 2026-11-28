@@ -2,9 +2,9 @@
 //! Transparent pixels contribute in proportion to their alpha, without a matte.
 
 use image::{DynamicImage, ImageBuffer, Pixel};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct Color {
     pub hex: String,
     pub rgb: [u8; 3],
@@ -13,7 +13,7 @@ pub struct Color {
     pub hue: f64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct Analysis {
     pub width: u32,
     pub height: u32,

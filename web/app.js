@@ -6,7 +6,9 @@
   const acceptedTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
   const copyButtons = [$("copy-average"), $("copy-complement")];
   let generation = 0;
-  let controller = null;
+  let worker = null;
+  let nextRequestId = 0;
+  const pendingRequests = new Map();
   let result = null;
   let currentFile = null;
   let previewUrl = null;
@@ -82,7 +84,6 @@
     currentFile = null;
     clearResults();
     clearPreview();
-    controller = new AbortController();
     result = entry.data;
     $("empty-state").hidden = true;
     $("preview-fallback").hidden = false;
@@ -295,10 +296,50 @@
     downloadUrl = null;
   }
 
+  function failWorker(message) {
+    const error = new Error(message);
+    for (const { reject } of pendingRequests.values()) reject(error);
+    pendingRequests.clear();
+    worker?.terminate();
+    worker = null;
+  }
+
+  function ensureWorker() {
+    if (worker) return worker;
+    worker = new Worker("worker.js", { type: "module" });
+    worker.onmessage = (event) => {
+      const { id, ok, result: value, error } = event.data;
+      const entry = pendingRequests.get(id);
+      if (!entry) return;
+      pendingRequests.delete(id);
+      if (ok) entry.resolve(value);
+      else entry.reject(new Error(error));
+    };
+    // Script load/parse failures (e.g. missing WASM assets) land here.
+    worker.onerror = () => failWorker("无法加载本地计算模块（WASM）");
+    return worker;
+  }
+
+  function compute(kind, payload, transfer) {
+    const active = ensureWorker();
+    const id = ++nextRequestId;
+    return new Promise((resolve, reject) => {
+      pendingRequests.set(id, { resolve, reject });
+      active.postMessage({ id, kind, ...payload }, transfer || []);
+    });
+  }
+
   function cancelWork() {
     generation += 1;
-    controller?.abort();
-    controller = null;
+    // Unlike AbortSignal, WASM work cannot be interrupted mid-flight;
+    // terminating the worker is the cancellation, and the next request rebuilds it.
+    if (worker) {
+      worker.terminate();
+      worker = null;
+    }
+    const cancelled = new Error("已取消");
+    for (const { reject } of pendingRequests.values()) reject(cancelled);
+    pendingRequests.clear();
     processing = false;
     downloading = false;
     revokeDownload();
@@ -348,14 +389,6 @@
     status("工作台已清空。粘贴一张新图片，重新开始。");
   }
 
-  async function responseError(response) {
-    try {
-      const body = await response.json();
-      if (typeof body.error === "string") return body.error;
-    } catch { /* Non-JSON proxy/server errors use an honest HTTP fallback. */ }
-    return `请求未成功（HTTP ${response.status}）`;
-  }
-
   function validColor(color) {
     return color && /^#[0-9a-f]{6}$/i.test(color.hex) &&
       Array.isArray(color.rgb) && color.rgb.length === 3 &&
@@ -390,7 +423,7 @@
     // Invalid input leaves the existing study intact; all valid sources share this path.
     if (!file) return;
     if (file.size > maxBytes) {
-      status("图片超过 20 MiB，未开始上传。请换一张较小的图片。", "error");
+      status("图片超过 20 MiB，未开始分析。请换一张较小的图片。", "error");
       return;
     }
     if (!file.size) {
@@ -407,8 +440,6 @@
     clearPreview();
     currentFile = file;
     processing = true;
-    controller = new AbortController();
-    const signal = controller.signal;
     $("filename").textContent = file.name || "粘贴的图片";
     $("empty-state").hidden = true;
     $("replace-hint").hidden = false;
@@ -419,28 +450,22 @@
     updateControls();
     status("正在读取画面、计算平均色与互补色…可粘贴新图替换，或清空取消。");
     try {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": file.type || "application/octet-stream" },
-        body: file,
-        signal,
-      });
-      if (!response.ok) throw new Error(await responseError(response));
-      const data = await response.json();
+      const bytes = await file.arrayBuffer();
+      if (generation !== requestGeneration) return;
+      const data = await compute("analyze", { bytes }, [bytes]);
       if (generation !== requestGeneration) return;
       if (!validAnalysis(data)) {
-        throw new Error("服务返回的色彩数据不完整");
+        throw new Error("计算模块返回的色彩数据不完整");
       }
       result = data;
       showResults(data);
       remember(data, file);
       status("取色完成。可复制 HEX，或下载与原图同尺寸的互补色纯色图。", "success");
     } catch (error) {
-      if (generation !== requestGeneration || signal.aborted) return;
+      if (generation !== requestGeneration) return;
       $("source-size").textContent = "分析未完成";
       $("retry").hidden = false;
-      const message = error instanceof TypeError ? "无法连接分析服务" : error.message;
-      status(`分析失败：${message}。请重试，或换一张图片。`, "error");
+      status(`分析失败：${error.message}。请重试，或换一张图片。`, "error");
     } finally {
       if (generation === requestGeneration) {
         processing = false;
@@ -553,23 +578,20 @@
     if (!result || processing || downloading) return;
     const downloadGeneration = generation;
     const data = result;
-    const signal = controller.signal;
     downloading = true;
     updateControls();
     status("正在生成与原图同尺寸的互补色纯色 PNG…");
     try {
-      const response = await fetch("/api/render", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ width: data.width, height: data.height, color: data.complement.rgb }),
-        signal,
+      const png = await compute("render", {
+        width: data.width,
+        height: data.height,
+        color: data.complement.rgb,
       });
-      if (!response.ok) throw new Error(await responseError(response));
-      const blob = await response.blob();
       if (generation !== downloadGeneration) return;
-      if (!blob.size || !blob.type.toLowerCase().startsWith("image/png")) {
-        throw new Error("服务未返回 PNG 图片");
+      if (!png || !png.byteLength) {
+        throw new Error("计算模块未返回 PNG 图片");
       }
+      const blob = new Blob([png], { type: "image/png" });
       revokeDownload();
       downloadUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -582,9 +604,8 @@
       downloadTimer = setTimeout(revokeDownload, 60000);
       status("PNG 已生成，已向浏览器发起下载。", "success");
     } catch (error) {
-      if (generation !== downloadGeneration || signal.aborted) return;
-      const message = error instanceof TypeError ? "无法连接生成服务" : error.message;
-      status(`下载失败：${message}。取色结果已保留，请再次点击下载。`, "error");
+      if (generation !== downloadGeneration) return;
+      status(`下载失败：${error.message}。取色结果已保留，请再次点击下载。`, "error");
     } finally {
       if (generation === downloadGeneration) {
         downloading = false;

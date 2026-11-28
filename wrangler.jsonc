@@ -1,0 +1,12 @@
+// Assets-only Worker on the Free plan: no script, no CPU billing, static
+// asset requests are free and unlimited. All computation runs in the browser
+// (web/worker.js + web/wasm). Rebuild WASM before deploying:
+//   cargo build --release --target wasm32-unknown-unknown --lib
+//   wasm-bindgen --target web --out-dir web/wasm target/wasm32-unknown-unknown/release/cloor.wasm
+{
+  "name": "cloor",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./web"
+  }
+}

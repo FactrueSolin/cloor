@@ -1,18 +1,23 @@
-"""Optional real-server UI smoke test: Python + Pillow + Playwright Chromium.
+"""Optional browser UI smoke test: Python + Pillow + Playwright Chromium.
 
 Run from the repository root: python tests/browser_smoke.py
+Serves web/ statically; analysis and PNG export run in browser WASM, so
+web/wasm must contain the built artifacts (committed; see README to rebuild).
 Paste/drop events use image File objects; native OS clipboard access is not tested.
 """
 
 import argparse
 import base64
+import functools
+import http.server
 import io
-import os
 from pathlib import Path
 import socket
-import subprocess
+import struct
+import threading
 import time
 import urllib.request
+import zlib
 
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
@@ -22,6 +27,41 @@ def png(color, size=(12, 8)):
     output = io.BytesIO()
     Image.new("RGBA", size, color).save(output, format="PNG")
     return output.getvalue()
+
+
+def png16_rgba(rows, size):
+    """Hand-built 16-bit RGBA PNG; Pillow only writes 8-bit RGBA."""
+    width, height = size
+    raw = b"".join(
+        b"\x00" + b"".join(struct.pack(">HHHH", *pixel) for pixel in row)
+        for row in rows
+    )
+
+    def chunk(tag, data):
+        return (struct.pack(">I", len(data)) + tag + data
+                + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
+
+    header = struct.pack(">IIBBBBB", width, height, 16, 6, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def start_static_server(root):
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {
+            **http.server.SimpleHTTPRequestHandler.extensions_map,
+            ".js": "text/javascript",
+            ".wasm": "application/wasm",
+        }
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(
+        ("127.0.0.1", 3000), functools.partial(Handler, directory=str(root / "web"))
+    )
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 def upload(page, data, name="study.png"):
@@ -55,23 +95,20 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Path("target/browser-smoke"))
     parser.add_argument("--existing-backend", action="store_true",
-                        help="Use the running Rust API on port 3000 with local frontend assets; do not start or stop it")
+                        help="Use a running static server on port 3000 that serves web/; do not start or stop it")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
     with socket.socket() as probe:
         running = probe.connect_ex(("127.0.0.1", 3000)) == 0
         assert running == args.existing_backend, (
-            "Port 3000 must be free, or use --existing-backend with a running Rust API"
+            "Port 3000 must be free, or use --existing-backend with a running static server"
         )
     server = None
     if not args.existing_backend:
-        subprocess.run(["cargo", "build"], cwd=root, check=True)
-        executable = root / "target" / "debug" / ("cloor.exe" if os.name == "nt" else "cloor")
-        server = subprocess.Popen([str(executable)], cwd=root)
+        server = start_static_server(root)
     try:
         for _ in range(100):
-            assert server is None or server.poll() is None, "Server exited before becoming ready"
             try:
                 urllib.request.urlopen("http://127.0.0.1:3000", timeout=0.2).close()
                 break
@@ -83,19 +120,6 @@ def main():
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             context = browser.new_context(accept_downloads=True)
-            if args.existing_backend:
-                # Only static assets are substituted; analysis/export use the real API.
-                for url, path, content_type in [
-                    ("/", "web/index.html", "text/html"),
-                    ("/app.js", "web/app.js", "text/javascript"),
-                    ("/style.css", "web/style.css", "text/css"),
-                ]:
-                    context.route(
-                        f"http://127.0.0.1:3000{url}",
-                        lambda route, request, path=path, content_type=content_type: route.fulfill(
-                            body=(root / path).read_bytes(), content_type=content_type
-                        ),
-                    )
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -150,7 +174,7 @@ def main():
             expect(page.locator("#average-hex")).to_have_text("#FF0000")
             expect(page.locator("#source-size")).to_have_text("7 × 5 px")
             expect(page.locator("#gamut-note")).to_contain_text("已降低彩度")
-            print("PASS simulated image paste against real backend and gamut notice")
+            print("PASS simulated image paste through browser WASM and gamut notice")
 
             encoded = base64.b64encode(png((128, 128, 128, 255))).decode()
             page.evaluate("""encoded => {
@@ -320,14 +344,20 @@ def main():
             expect(page.locator("#history-notice")).to_contain_text("当前页面")
             expect(page.locator(".history-row .card-note")).to_have_text("仅当前页面")
             expect(page.locator(".comparison-card .card-note")).to_have_text("仅当前页面")
+            # 16-bit channel/alpha precision must survive the browser WASM path.
+            upload(page, png16_rgba([[(65535, 0, 0, 1), (0, 0, 65535, 2)]], (2, 1)), "sixteen-bit.png")
+            wait_for_result(page)
+            expect(page.locator("#average-hex")).to_have_text("#9C00D5")
+            expect(page.locator("#source-size")).to_have_text("2 × 1 px")
+            print("PASS 16-bit PNG low-alpha precision through browser WASM")
             assert not errors, errors
             print("PASS transparent/corrupt image errors and recovery; no JS errors")
             print("PASS corrupt/blocked storage graceful recovery")
             browser.close()
     finally:
         if server is not None:
-            server.terminate()
-            server.wait(timeout=10)
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":
