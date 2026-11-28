@@ -4,19 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="粘贴一张图片，提取平均色，生成它的互补色纯色图。">
+  <meta name="theme-color" content="#fbf4ea">
   <title>cloor — 色彩工作台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header class="page-header">
-    <a class="wordmark" href="/" aria-label="cloor 首页">cloor<span aria-hidden="true">.</span></a>
+    <p class="mast-line">色彩工作台 · 本地计算，不上传图像</p>
+    <div class="mast-brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+        <path class="mark-warm" d="M30 4a28 28 0 0 0 0 56Z"/>
+        <path class="mark-cool" d="M34 4a28 28 0 0 1 0 56Z"/>
+      </svg>
+      <a class="wordmark" href="/" aria-label="cloor 首页">cloor<span aria-hidden="true">.</span></a>
+    </div>
     <button id="reset" class="text-button" type="button" disabled>清空工作台 <span aria-hidden="true">↗</span></button>
+    <div class="mast-rule" aria-hidden="true"></div>
   </header>
 
   <main>
     <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">一张图，另一种色彩。</h1>
+      <h1 id="page-title"><span class="tone-warm">一张图，</span><span class="tone-cool">另一种色彩。</span></h1>
       <p>从画面中取出平均色，再找到它的互补色。<br>留下一张纯色，作为下一笔的参考。</p>
     </section>
 
@@ -128,6 +140,9 @@
     <noscript><p class="noscript-note">请启用 JavaScript，以粘贴图片、分析色彩和下载纯色图。</p></noscript>
   </main>
 
-  <footer class="page-footer"><span>cloor · 私人的色彩工作台</span><span>取色，而非重绘。</span></footer>
+  <footer class="page-footer">
+    <p class="foot-tagline">取色，而非重绘。</p>
+    <p class="foot-meta"><span>cloor · 私人的色彩工作台</span><span>图像不离开浏览器 · 历史仅存色值</span></p>
+  </footer>
 </body>
 </html>

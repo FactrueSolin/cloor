@@ -8,5 +8,11 @@
   "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./web"
-  }
+  },
+  // Custom domain: Cloudflare creates and manages the DNS record and certificate
+  // automatically on deploy. Requires sereniblue.com to be an active zone in the
+  // same account, and the deploy token to have Zone > Workers Routes > Edit.
+  "routes": [
+    { "pattern": "cloor.sereniblue.com", "custom_domain": true }
+  ]
 }

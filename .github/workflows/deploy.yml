@@ -3,6 +3,7 @@
 #
 # Required repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   - API token with Account > Workers Scripts > Edit
+#                            and Zone > Workers Routes > Edit (custom domain)
 #   CLOUDFLARE_ACCOUNT_ID  - Cloudflare account ID
 name: Deploy
 

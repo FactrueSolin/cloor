@@ -1,12 +1,12 @@
 {
-  "date": "2026-10-13",
+  "date": "2026-11-29",
   "scope": "web/",
-  "signals": "No existing frontend, tokens, framework, fonts or motion library.",
+  "signals": "Custom complementary-duotone OKLCH tokens embedded in style.css; system fonts only; favicon.svg/png assets.",
   "framework": "vanilla HTML, CSS and JavaScript",
-  "fonts": "local system serif, sans-serif and monospace; no remote requests",
-  "motion": "restrained button press feedback; reduced-motion supported",
+  "fonts": "local system heavy sans display, sans body, mono wordmark/data; no remote requests",
+  "motion": "restrained button press + complement-swap hover; reduced-motion supported",
   "audience": "personal artist reference",
   "use": "paste an image to extract its average color and generate its complement",
-  "tone": "artistic editorial",
-  "constraints": "Only web/ assets. Tokens are embedded in style.css for the three-asset server contract."
+  "tone": "bold chromatic editorial",
+  "constraints": "Only web/ assets. Tokens embedded in style.css (three-asset contract). Zero network resources. app.js DOM hooks (IDs, classes, data attributes) are frozen."
 }

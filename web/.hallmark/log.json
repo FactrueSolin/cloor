@@ -1,5 +1,16 @@
 [
   {
+    "date": "2026-11-29",
+    "macrostructure": "Split Studio",
+    "theme": "custom",
+    "theme_axes": "light / system-native heavy grotesk / warm-amber × cool-cerulean complementary pair",
+    "vibe": "bold complementary duotone, amber × serene blue",
+    "nav": "N6 masthead",
+    "footer": "Ft1 mast-headed",
+    "enrichment": "none; only real user-provided image previews",
+    "brief": "cloor · complementary-duotone restyle + favicon + cloor.sereniblue.com custom domain"
+  },
+  {
     "date": "2026-10-13",
     "macrostructure": "Workbench",
     "theme": "Atelier",

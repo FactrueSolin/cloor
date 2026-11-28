@@ -60,13 +60,20 @@ npx wrangler@4 deploy
 
 配置见 `wrangler.jsonc`；部署前确认 `web/wasm/` 是最新构建。回滚用 `npx wrangler@4 rollback`。
 
-线上地址：<https://cloor.actrue.workers.dev>。
+线上地址：<https://cloor.sereniblue.com>（自定义域名）· <https://cloor.actrue.workers.dev>。
+
+### 自定义域名
+
+`wrangler.jsonc` 用 `routes` + `custom_domain: true` 声明 `cloor.sereniblue.com`；部署时 Cloudflare 自动创建并托管 DNS 记录与证书，无需手动配 DNS。前提：
+
+- `sereniblue.com` 是与 Worker 同一 Cloudflare 账户下的活跃 zone；
+- 部署令牌需要 Zone → Workers Routes → Edit 权限（“Edit Cloudflare Workers” 模板默认包含；令牌的 zone 范围需覆盖 sereniblue.com）。
 
 ### 推送即自动构建部署
 
 `.github/workflows/deploy.yml`：推送到 `master` 后 GitHub Actions 自动执行 fmt/clippy、原生核心测试、从 Rust 源码重建 WASM、WASM 对拍测试，然后 `wrangler deploy`。需要在仓库 Secrets 中配置：
 
-- `CLOUDFLARE_API_TOKEN`：Cloudflare API 令牌（权限 Account → Workers Scripts → Edit，可用 “Edit Cloudflare Workers” 模板创建）；
+- `CLOUDFLARE_API_TOKEN`：Cloudflare API 令牌（权限 Account → Workers Scripts → Edit 与 Zone → Workers Routes → Edit，可用 “Edit Cloudflare Workers” 模板创建）；
 - `CLOUDFLARE_ACCOUNT_ID`：Cloudflare 账户 ID。
 
 设置方式（令牌在终端隐藏输入，不进聊天记录）：`gh secret set CLOUDFLARE_API_TOKEN -R FactrueSolin/cloor`。`web/.assetsignore` 排除不应发布的文件（如 `.hallmark/`）。

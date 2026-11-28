@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- cloor mark: two half-discs, an OKLCH complementary pair (hue 60° × 240°, same L/C). -->
+  <path fill="#ba690a" d="M30 4a28 28 0 0 0 0 56Z"/>
+  <path fill="#0089c9" d="M34 4a28 28 0 0 1 0 56Z"/>
+</svg>
