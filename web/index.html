@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="粘贴一张图片，提取平均色，生成它的互补色纯色图。">
+  <title>cloor — 色彩工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="page-header">
+    <a class="wordmark" href="/" aria-label="cloor 首页">cloor<span aria-hidden="true">.</span></a>
+    <button id="reset" class="text-button" type="button" disabled>清空工作台 <span aria-hidden="true">↗</span></button>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">一张图，另一种色彩。</h1>
+      <p>从画面中取出平均色，再找到它的互补色。<br>留下一张纯色，作为下一笔的参考。</p>
+    </section>
+
+    <section class="workbench" aria-label="色彩工作台">
+      <div class="source-panel">
+        <div class="panel-heading">
+          <h2>图像原稿</h2>
+          <span id="source-size" class="technical">等待图像</span>
+        </div>
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="粘贴或选择图片" aria-describedby="input-help status">
+          <div id="empty-state" class="empty-state">
+            <svg class="paste-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+              <path d="M17 10H10v31h28V10h-7M18 6h12v8H18zM17 23h14M24 16v14M17 35h14"/>
+            </svg>
+            <h3>把灵感粘贴在这里</h3>
+            <p><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>V</kbd></p>
+            <span class="drop-hint">也可以拖入图片，或点击选择</span>
+          </div>
+          <img id="preview" alt="上传图像的原稿预览" width="640" height="480" hidden>
+          <span id="preview-fallback" hidden>此浏览器无法预览原稿，仍可分析色彩。</span>
+          <span class="replace-hint" id="replace-hint" hidden>粘贴、拖入或点击，换一张图</span>
+        </div>
+        <div class="source-caption">
+          <p id="filename">尚未放入图片</p>
+          <button id="upload" class="text-button" type="button">选择图片 <span aria-hidden="true">↗</span></button>
+        </div>
+        <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif" hidden>
+        <p id="input-help" class="help">PNG、JPEG、WebP、GIF（首帧）<br>文件 ≤ 20 MiB · 图像 ≤ 1,600 万像素</p>
+      </div>
+
+      <div id="color-panel" class="color-panel" aria-busy="false">
+        <section class="color-study" aria-labelledby="average-title">
+          <div class="panel-heading">
+            <h2 id="average-title">画面的平均色</h2>
+            <span class="quiet-label">提取</span>
+          </div>
+          <div id="average-swatch" class="swatch" role="img" aria-label="平均色色块，等待图像">
+            <span class="swatch-placeholder">等待取色</span>
+          </div>
+          <div class="color-caption">
+            <output id="average-hex" class="hex" aria-label="平均色 HEX">—</output>
+            <button id="copy-average" class="copy-button" type="button" disabled aria-label="复制平均色 HEX">复制 HEX</button>
+          </div>
+          <dl id="average-values" class="color-values">
+            <div><dt>RGB</dt><dd>—</dd></div>
+            <div><dt>OKLCH</dt><dd>—</dd></div>
+          </dl>
+        </section>
+        <section class="color-study complement-study" aria-labelledby="complement-title">
+          <div class="panel-heading">
+            <h2 id="complement-title">它的互补色</h2>
+            <span class="quiet-label">色相 +180°</span>
+          </div>
+          <div id="complement-swatch" class="swatch" role="img" aria-label="互补色色块，等待图像">
+            <span class="swatch-placeholder">等待生成</span>
+          </div>
+          <div class="color-caption">
+            <output id="complement-hex" class="hex" aria-label="互补色 HEX">—</output>
+            <button id="copy-complement" class="copy-button" type="button" disabled aria-label="复制互补色 HEX">复制 HEX</button>
+          </div>
+          <dl id="complement-values" class="color-values">
+            <div><dt>RGB</dt><dd>—</dd></div>
+            <div><dt>OKLCH</dt><dd>—</dd></div>
+          </dl>
+        </section>
+      </div>
+    </section>
+
+    <div class="action-bar">
+      <div class="status-block">
+        <p id="status" role="status" aria-live="polite" aria-atomic="true" data-tone="idle">工作台已就绪。直接粘贴一张图片，开始取色。</p>
+        <button id="retry" class="text-button" type="button" hidden>重新分析 ↗</button>
+      </div>
+      <button id="download" class="download-button" type="button" disabled>下载互补色 PNG <span aria-hidden="true">↓</span></button>
+    </div>
+    <p id="download-help" class="download-help">分析后可下载与原图同尺寸的纯色图，不改变原稿。</p>
+
+    <section class="history-section" aria-labelledby="history-title">
+      <div class="panel-heading">
+        <h2 id="history-title" tabindex="-1">配色历史</h2>
+        <button id="clear-history" class="text-button" type="button" disabled>清空历史</button>
+      </div>
+      <p class="help">最近 20 次取色 · 勾选最多 4 组并排对比 · 仅在此浏览器保存色值，不保存原图</p>
+      <p id="history-notice" class="help" role="status" aria-live="polite"></p>
+      <div id="comparison" class="comparison" aria-label="选中的配色对比" hidden></div>
+      <p id="history-empty" class="history-empty">还没有收藏的色彩。粘贴一张图片，成功取色后会自动留在这里。</p>
+      <ul id="history-list" class="history-list" aria-label="取色历史记录"></ul>
+    </section>
+
+    <dialog id="note-dialog" class="note-dialog" aria-labelledby="note-title">
+      <form id="note-form">
+        <h2 id="note-title">色卡备注</h2>
+        <p id="note-name" class="help"></p>
+        <label for="note-input">记下这组颜色的用途或灵感</label>
+        <textarea id="note-input" maxlength="500" rows="5" aria-describedby="note-help" placeholder="例如：雨天的海岸，适合背景与标题配色。" autofocus></textarea>
+        <p id="note-help" class="help">最多 500 字；留空保存即可清除备注。仅保存在此浏览器，不写入下载的 PNG。</p>
+        <div class="note-actions">
+          <button id="note-cancel" class="text-button" type="button">取消</button>
+          <button class="download-button" type="submit">保存备注</button>
+        </div>
+      </form>
+    </dialog>
+
+    <aside class="method-note" aria-label="取色方法">
+      <h2>关于这两种颜色</h2>
+      <p>平均色在线性 sRGB 中按透明度加权计算；互补色在 OKLCH 中将色相旋转 180°，保留明度，并在需要时降低彩度以适应 sRGB 色域。完全透明的像素不参与取色。黑、白、灰没有有效色相，生成的补色仍为原来的中性色。</p>
+      <p id="gamut-note" hidden></p>
+    </aside>
+    <noscript><p class="noscript-note">请启用 JavaScript，以粘贴图片、分析色彩和下载纯色图。</p></noscript>
+  </main>
+
+  <footer class="page-footer"><span>cloor · 私人的色彩工作台</span><span>取色，而非重绘。</span></footer>
+</body>
+</html>

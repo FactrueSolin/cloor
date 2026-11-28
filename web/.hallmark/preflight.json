@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-13",
+  "scope": "web/",
+  "signals": "No existing frontend, tokens, framework, fonts or motion library.",
+  "framework": "vanilla HTML, CSS and JavaScript",
+  "fonts": "local system serif, sans-serif and monospace; no remote requests",
+  "motion": "restrained button press feedback; reduced-motion supported",
+  "audience": "personal artist reference",
+  "use": "paste an image to extract its average color and generate its complement",
+  "tone": "artistic editorial",
+  "constraints": "Only web/ assets. Tokens are embedded in style.css for the three-asset server contract."
+}
