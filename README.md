@@ -58,7 +58,18 @@ npx wrangler@4 login
 npx wrangler@4 deploy
 ```
 
-配置见 `wrangler.jsonc`；部署前确认 `web/wasm/` 是最新构建。部署后获得免费 `*.workers.dev` 子域名；自定义域名可选。回滚用 `npx wrangler@4 rollback`。
+配置见 `wrangler.jsonc`；部署前确认 `web/wasm/` 是最新构建。回滚用 `npx wrangler@4 rollback`。
+
+线上地址：<https://cloor.actrue.workers.dev>。
+
+### 推送即自动构建部署
+
+`.github/workflows/deploy.yml`：推送到 `master` 后 GitHub Actions 自动执行 fmt/clippy、原生核心测试、从 Rust 源码重建 WASM、WASM 对拍测试，然后 `wrangler deploy`。需要在仓库 Secrets 中配置：
+
+- `CLOUDFLARE_API_TOKEN`：Cloudflare API 令牌（权限 Account → Workers Scripts → Edit，可用 “Edit Cloudflare Workers” 模板创建）；
+- `CLOUDFLARE_ACCOUNT_ID`：Cloudflare 账户 ID。
+
+设置方式（令牌在终端隐藏输入，不进聊天记录）：`gh secret set CLOUDFLARE_API_TOKEN -R FactrueSolin/cloor`。`web/.assetsignore` 排除不应发布的文件（如 `.hallmark/`）。
 
 ## 验证
 

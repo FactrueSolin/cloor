@@ -1,0 +1,68 @@
+# Push to master: lint, test, rebuild WASM from Rust source, deploy the
+# static site to Cloudflare Workers (assets-only, Free plan, $0/month).
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   - API token with Account > Workers Scripts > Edit
+#   CLOUDFLARE_ACCOUNT_ID  - Cloudflare account ID
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-workers
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Cloudflare credentials
+        env:
+          API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$API_TOKEN" ] || [ -z "$ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID repository secrets. See the comment at the top of this file."
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Must match the wasm-bindgen library pinned in Cargo.toml/Cargo.lock;
+      # bump both together. Prebuilt binary, no compile wait.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.121
+
+      - name: Format and lint
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Core tests (native)
+        run: cargo test --release
+
+      - name: Build WASM
+        run: |
+          cargo build --release --target wasm32-unknown-unknown --lib
+          wasm-bindgen --target web --out-dir web/wasm target/wasm32-unknown-unknown/release/cloor.wasm
+
+      - name: WASM parity tests (headless Node)
+        run: cargo test --release --target wasm32-unknown-unknown --lib
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
