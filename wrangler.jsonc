@@ -9,6 +9,9 @@
   "assets": {
     "directory": "./web"
   },
+  // Keep the workers.dev hostname alive: wrangler 4 disables it by default
+  // once routes/custom domains are present and workers_dev is unset.
+  "workers_dev": true,
   // Custom domain: Cloudflare creates and manages the DNS record and certificate
   // automatically on deploy. Requires sereniblue.com to be an active zone in the
   // same account, and the deploy token to have Zone > Workers Routes > Edit.
