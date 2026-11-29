@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- cloor mark: two half-discs, an OKLCH complementary pair (hue 60° × 240°, same L/C). -->
-  <path fill="#ba690a" d="M30 4a28 28 0 0 0 0 56Z"/>
-  <path fill="#0089c9" d="M34 4a28 28 0 0 1 0 56Z"/>
+  <!-- cloor mark: black rounded tile + white split disc, same lockup as the header.
+       The split disc is the product rule (OKLCH hue +180°); chrome is monochrome, color lives in the swatches. -->
+  <rect width="64" height="64" rx="16" fill="#000"/>
+  <g fill="#fff" transform="translate(14 14) scale(0.5625)">
+    <path d="M30 4a28 28 0 0 0 0 56Z"/>
+    <path d="M34 4a28 28 0 0 1 0 56Z"/>
+  </g>
 </svg>
