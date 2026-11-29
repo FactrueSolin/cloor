@@ -61,6 +61,18 @@ jobs:
       - name: WASM parity tests (headless Node)
         run: cargo test --release --target wasm32-unknown-unknown --lib
 
+      # CSS is a build artifact like WASM: rebuild from web/tailwind.css so the
+      # deployed stylesheet always matches the committed sources.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build CSS (Tailwind)
+        run: |
+          npm ci
+          npm run build:css
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:

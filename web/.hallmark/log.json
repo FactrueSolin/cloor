@@ -1,6 +1,28 @@
 [
   {
     "date": "2026-11-29",
+    "macrostructure": "Workbench",
+    "theme": "studied-DNA",
+    "source_url": "https://actrue.sereniblue.com/",
+    "theme_axes": "light / neutral grotesk (Tailwind font-sans) / neutral ink-on-white",
+    "nav": "N1 sticky bar",
+    "footer": "Ft1 centered minimal",
+    "enrichment": "none; only real user-provided image previews",
+    "brief": "cloor · migrate styling to Tailwind v4 build-time CLI (stock gray palette), committed CSS artifact like WASM"
+  },
+  {
+    "date": "2026-11-29",
+    "macrostructure": "Workbench",
+    "theme": "studied-DNA",
+    "source_url": "https://actrue.sereniblue.com/",
+    "theme_axes": "light / neutral grotesk (system stack in Inter role) / neutral ink-on-white",
+    "nav": "N1 sticky bar",
+    "footer": "Ft1 centered minimal",
+    "enrichment": "none; only real user-provided image previews",
+    "brief": "cloor · restyle to Actrue monochrome DNA (user-owned reference), app.js hooks frozen"
+  },
+  {
+    "date": "2026-11-29",
     "macrostructure": "Split Studio",
     "theme": "custom",
     "theme_axes": "light / system-native heavy grotesk / warm-amber × cool-cerulean complementary pair",

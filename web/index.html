@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="粘贴一张图片，提取平均色，生成它的互补色纯色图。">
-  <meta name="theme-color" content="#fbf4ea">
+  <meta name="theme-color" content="#ffffff">
   <title>cloor — 色彩工作台</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
@@ -12,137 +12,207 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
-<body>
-  <header class="page-header">
-    <p class="mast-line">色彩工作台 · 本地计算，不上传图像</p>
-    <div class="mast-brand">
-      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <path class="mark-warm" d="M30 4a28 28 0 0 0 0 56Z"/>
-        <path class="mark-cool" d="M34 4a28 28 0 0 1 0 56Z"/>
-      </svg>
-      <a class="wordmark" href="/" aria-label="cloor 首页">cloor<span aria-hidden="true">.</span></a>
+<body class="bg-white font-sans text-base leading-relaxed text-black antialiased selection:bg-gray-200 selection:text-black">
+  <header class="sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur-sm">
+    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <a class="flex min-w-0 items-center gap-2 text-black no-underline" href="/" aria-label="cloor 首页">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black" aria-hidden="true">
+          <svg class="h-[18px] w-[18px] fill-white" viewBox="0 0 64 64" focusable="false">
+            <path d="M30 4a28 28 0 0 0 0 56Z"/>
+            <path d="M34 4a28 28 0 0 1 0 56Z"/>
+          </svg>
+        </span>
+        <span class="wordmark text-xl font-bold leading-none tracking-tight">cloor</span>
+      </a>
+      <nav class="hidden items-center gap-1 md:flex" aria-label="页面导航">
+        <a class="flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-gray-600 no-underline transition-colors duration-150 hover:bg-gray-50 hover:text-black" href="#workbench">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></svg>
+          <span>工作台</span>
+        </a>
+        <a class="flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-gray-600 no-underline transition-colors duration-150 hover:bg-gray-50 hover:text-black" href="#history">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+          <span>配色历史</span>
+        </a>
+        <a class="flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium text-gray-600 no-underline transition-colors duration-150 hover:bg-gray-50 hover:text-black" href="#method">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
+          <span>取色方法</span>
+        </a>
+      </nav>
+      <button id="reset" class="text-button" type="button" disabled>清空工作台</button>
     </div>
-    <button id="reset" class="text-button" type="button" disabled>清空工作台 <span aria-hidden="true">↗</span></button>
-    <div class="mast-rule" aria-hidden="true"></div>
   </header>
 
-  <main>
-    <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title"><span class="tone-warm">一张图，</span><span class="tone-cool">另一种色彩。</span></h1>
-      <p>从画面中取出平均色，再找到它的互补色。<br>留下一张纯色，作为下一笔的参考。</p>
+  <main class="mx-auto max-w-6xl px-4 pb-12 sm:px-6 lg:px-8">
+    <section class="grid justify-items-center gap-4 pb-12 pt-8 text-center" aria-labelledby="page-title">
+      <h1 id="page-title" class="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">一张图，另一种色彩。</h1>
+      <p class="max-w-[56ch] text-lg text-gray-600">从画面中取出平均色，再找到它的互补色。留下一张纯色，作为下一笔的参考。</p>
     </section>
 
-    <section class="workbench" aria-label="色彩工作台">
-      <div class="source-panel">
-        <div class="panel-heading">
-          <h2>图像原稿</h2>
-          <span id="source-size" class="technical">等待图像</span>
+    <section id="workbench" class="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.9fr)] lg:items-start" aria-label="色彩工作台">
+      <div class="min-w-0 rounded-2xl border border-gray-200 bg-white p-6 transition-[border-color,box-shadow] duration-300 hover:border-gray-300 hover:shadow-sm md:p-8">
+        <div class="mb-6 flex items-center gap-4">
+          <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+            <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+          </span>
+          <div class="grid min-w-0 flex-1 gap-1">
+            <h2 class="text-lg font-bold tracking-tight">图像原稿</h2>
+            <span id="source-size" class="font-mono text-xs text-gray-500">等待图像</span>
+          </div>
         </div>
         <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="粘贴或选择图片" aria-describedby="input-help status">
-          <div id="empty-state" class="empty-state">
-            <svg class="paste-icon" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+          <div id="empty-state" class="grid justify-items-center gap-2 text-center">
+            <svg class="mb-2 text-gray-600" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
               <path d="M17 10H10v31h28V10h-7M18 6h12v8H18zM17 23h14M24 16v14M17 35h14"/>
             </svg>
-            <h3>把灵感粘贴在这里</h3>
-            <p><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>V</kbd></p>
-            <span class="drop-hint">也可以拖入图片，或点击选择</span>
+            <h3 class="text-lg font-bold">把灵感粘贴在这里</h3>
+            <p class="text-sm text-gray-600"><kbd class="rounded-lg border border-gray-300 bg-white px-2 font-mono text-xs text-gray-600 shadow-[0_1px_0_var(--color-gray-300)]">Ctrl</kbd> / <kbd class="rounded-lg border border-gray-300 bg-white px-2 font-mono text-xs text-gray-600 shadow-[0_1px_0_var(--color-gray-300)]">⌘</kbd> + <kbd class="rounded-lg border border-gray-300 bg-white px-2 font-mono text-xs text-gray-600 shadow-[0_1px_0_var(--color-gray-300)]">V</kbd></p>
+            <span class="text-[13px] text-gray-500">也可以拖入图片，或点击选择</span>
           </div>
           <img id="preview" alt="上传图像的原稿预览" width="640" height="480" hidden>
-          <span id="preview-fallback" hidden>此浏览器无法预览原稿，仍可分析色彩。</span>
-          <span class="replace-hint" id="replace-hint" hidden>粘贴、拖入或点击，换一张图</span>
+          <span id="preview-fallback" class="text-center text-sm text-gray-600" hidden>此浏览器无法预览原稿，仍可分析色彩。</span>
+          <span id="replace-hint" class="absolute bottom-2 rounded-full bg-white/90 px-3 text-xs text-gray-600" hidden>粘贴、拖入或点击，换一张图</span>
         </div>
-        <div class="source-caption">
-          <p id="filename">尚未放入图片</p>
-          <button id="upload" class="text-button" type="button">选择图片 <span aria-hidden="true">↗</span></button>
+        <div class="mt-4 flex items-center justify-between gap-2">
+          <p id="filename" class="min-w-0 wrap-anywhere text-xs text-gray-500">尚未放入图片</p>
+          <button id="upload" class="text-button shrink-0" type="button">选择图片</button>
         </div>
         <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif" hidden>
-        <p id="input-help" class="help">PNG、JPEG、WebP、GIF（首帧）<br>文件 ≤ 20 MiB · 图像 ≤ 1,600 万像素</p>
+        <p id="input-help" class="mt-1 text-xs text-gray-500">PNG、JPEG、WebP、GIF（首帧）<br>文件 ≤ 20 MiB · 图像 ≤ 1,600 万像素</p>
       </div>
 
-      <div id="color-panel" class="color-panel" aria-busy="false">
-        <section class="color-study" aria-labelledby="average-title">
-          <div class="panel-heading">
-            <h2 id="average-title">画面的平均色</h2>
-            <span class="quiet-label">提取</span>
+      <div id="color-panel" class="group grid min-w-0 gap-6 md:grid-cols-2" aria-busy="false">
+        <section class="min-w-0 rounded-2xl border border-gray-200 bg-white p-6 transition-[border-color,box-shadow] duration-300 hover:border-gray-300 hover:shadow-sm md:p-8" aria-labelledby="average-title">
+          <div class="mb-6 flex items-center gap-4">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+              <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4.098 19.902a3.75 3.75 0 0 0 5.304 0l6.401-6.402M6.75 21A3.75 3.75 0 0 1 3 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 0 0 3.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+            </span>
+            <div class="grid min-w-0 flex-1 gap-1">
+              <h2 id="average-title" class="text-lg font-bold tracking-tight">画面的平均色</h2>
+              <span class="justify-self-start whitespace-nowrap rounded-full border border-gray-300 px-3 text-xs text-gray-600">提取</span>
+            </div>
           </div>
-          <div id="average-swatch" class="swatch" role="img" aria-label="平均色色块，等待图像">
-            <span class="swatch-placeholder">等待取色</span>
+          <div id="average-swatch" class="grid h-[180px] place-items-center overflow-hidden rounded-xl border border-gray-200 bg-gray-100 text-gray-600 transition-colors duration-300 md:h-[220px] lg:h-[260px]" role="img" aria-label="平均色色块，等待图像">
+            <span class="text-xs text-gray-600 group-aria-busy:opacity-60">等待取色</span>
           </div>
-          <div class="color-caption">
-            <output id="average-hex" class="hex" aria-label="平均色 HEX">—</output>
-            <button id="copy-average" class="copy-button" type="button" disabled aria-label="复制平均色 HEX">复制 HEX</button>
+          <div class="mt-4 flex items-center justify-between gap-2">
+            <output id="average-hex" class="font-mono text-[22px] font-semibold tabular-nums tracking-tight text-black" aria-label="平均色 HEX">—</output>
+            <button id="copy-average" class="min-h-10 rounded-lg border border-gray-300 bg-white px-4 py-2 text-[13px] font-medium text-gray-800 transition-colors duration-150 hover:border-gray-400 hover:bg-gray-50 data-[state=copied]:border-black data-[state=copied]:bg-black data-[state=copied]:text-white" type="button" disabled aria-label="复制平均色 HEX">复制 HEX</button>
           </div>
-          <dl id="average-values" class="color-values">
-            <div><dt>RGB</dt><dd>—</dd></div>
-            <div><dt>OKLCH</dt><dd>—</dd></div>
+          <dl id="average-values" class="mt-2 grid font-mono text-xs tabular-nums text-gray-500">
+            <div class="flex gap-4"><dt class="w-[5ch] shrink-0">RGB</dt><dd class="m-0 wrap-anywhere">—</dd></div>
+            <div class="flex gap-4"><dt class="w-[5ch] shrink-0">OKLCH</dt><dd class="m-0 wrap-anywhere">—</dd></div>
           </dl>
         </section>
-        <section class="color-study complement-study" aria-labelledby="complement-title">
-          <div class="panel-heading">
-            <h2 id="complement-title">它的互补色</h2>
-            <span class="quiet-label">色相 +180°</span>
+        <section class="min-w-0 rounded-2xl border border-gray-200 bg-white p-6 transition-[border-color,box-shadow] duration-300 hover:border-gray-300 hover:shadow-sm md:p-8" aria-labelledby="complement-title">
+          <div class="mb-6 flex items-center gap-4">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+              <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            </span>
+            <div class="grid min-w-0 flex-1 gap-1">
+              <h2 id="complement-title" class="text-lg font-bold tracking-tight">它的互补色</h2>
+              <span class="justify-self-start whitespace-nowrap rounded-full border border-gray-300 px-3 text-xs text-gray-600">色相 +180°</span>
+            </div>
           </div>
-          <div id="complement-swatch" class="swatch" role="img" aria-label="互补色色块，等待图像">
-            <span class="swatch-placeholder">等待生成</span>
+          <div id="complement-swatch" class="grid h-[180px] place-items-center overflow-hidden rounded-xl border border-gray-200 bg-gray-100 text-gray-600 transition-colors duration-300 md:h-[220px] lg:h-[260px]" role="img" aria-label="互补色色块，等待图像">
+            <span class="text-xs text-gray-600 group-aria-busy:opacity-60">等待生成</span>
           </div>
-          <div class="color-caption">
-            <output id="complement-hex" class="hex" aria-label="互补色 HEX">—</output>
-            <button id="copy-complement" class="copy-button" type="button" disabled aria-label="复制互补色 HEX">复制 HEX</button>
+          <div class="mt-4 flex items-center justify-between gap-2">
+            <output id="complement-hex" class="font-mono text-[22px] font-semibold tabular-nums tracking-tight text-black" aria-label="互补色 HEX">—</output>
+            <button id="copy-complement" class="min-h-10 rounded-lg border border-gray-300 bg-white px-4 py-2 text-[13px] font-medium text-gray-800 transition-colors duration-150 hover:border-gray-400 hover:bg-gray-50 data-[state=copied]:border-black data-[state=copied]:bg-black data-[state=copied]:text-white" type="button" disabled aria-label="复制互补色 HEX">复制 HEX</button>
           </div>
-          <dl id="complement-values" class="color-values">
-            <div><dt>RGB</dt><dd>—</dd></div>
-            <div><dt>OKLCH</dt><dd>—</dd></div>
+          <dl id="complement-values" class="mt-2 grid font-mono text-xs tabular-nums text-gray-500">
+            <div class="flex gap-4"><dt class="w-[5ch] shrink-0">RGB</dt><dd class="m-0 wrap-anywhere">—</dd></div>
+            <div class="flex gap-4"><dt class="w-[5ch] shrink-0">OKLCH</dt><dd class="m-0 wrap-anywhere">—</dd></div>
           </dl>
         </section>
       </div>
     </section>
 
-    <div class="action-bar">
-      <div class="status-block">
-        <p id="status" role="status" aria-live="polite" aria-atomic="true" data-tone="idle">工作台已就绪。直接粘贴一张图片，开始取色。</p>
-        <button id="retry" class="text-button" type="button" hidden>重新分析 ↗</button>
+    <div class="mt-6 flex min-w-0 flex-col items-stretch gap-4 rounded-2xl border border-gray-200 bg-white p-6 transition-[border-color,box-shadow] duration-300 hover:border-gray-300 hover:shadow-sm md:flex-row md:items-center md:justify-between md:p-8">
+      <div class="grid min-w-0 flex-1 justify-items-start gap-1">
+        <p id="status" class="wrap-anywhere text-sm text-gray-600 data-[tone=error]:text-red-600 data-[tone=success]:text-green-700" role="status" aria-live="polite" aria-atomic="true" data-tone="idle">工作台已就绪。直接粘贴一张图片，开始取色。</p>
+        <button id="retry" class="text-button" type="button" hidden>重新分析</button>
       </div>
-      <button id="download" class="download-button" type="button" disabled>下载互补色 PNG <span aria-hidden="true">↓</span></button>
+      <button id="download" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-black bg-black px-6 py-3 text-[15px] font-semibold text-white transition-colors duration-150 hover:border-gray-800 hover:bg-gray-800" type="button" disabled>下载互补色 PNG ↓</button>
     </div>
-    <p id="download-help" class="download-help">分析后可下载与原图同尺寸的纯色图，不改变原稿。</p>
+    <p id="download-help" class="mt-2 text-xs text-gray-500 md:text-right">分析后可下载与原图同尺寸的纯色图，不改变原稿。</p>
 
-    <section class="history-section" aria-labelledby="history-title">
-      <div class="panel-heading">
-        <h2 id="history-title" tabindex="-1">配色历史</h2>
+    <section id="history" class="mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-6 transition-[border-color,box-shadow] duration-300 hover:border-gray-300 hover:shadow-sm md:p-8" aria-labelledby="history-title">
+      <div class="mb-6 flex items-center gap-4">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+        </span>
+        <h2 id="history-title" class="flex-1 text-lg font-bold tracking-tight" tabindex="-1">配色历史</h2>
         <button id="clear-history" class="text-button" type="button" disabled>清空历史</button>
       </div>
-      <p class="help">最近 20 次取色 · 勾选最多 4 组并排对比 · 仅在此浏览器保存色值，不保存原图</p>
-      <p id="history-notice" class="help" role="status" aria-live="polite"></p>
-      <div id="comparison" class="comparison" aria-label="选中的配色对比" hidden></div>
-      <p id="history-empty" class="history-empty">还没有收藏的色彩。粘贴一张图片，成功取色后会自动留在这里。</p>
-      <ul id="history-list" class="history-list" aria-label="取色历史记录"></ul>
+      <p class="mt-1 text-xs text-gray-500">最近 20 次取色 · 勾选最多 4 组并排对比 · 仅在此浏览器保存色值，不保存原图</p>
+      <p id="history-notice" class="mt-1 min-h-[1lh] text-xs text-gray-600" role="status" aria-live="polite"></p>
+      <div id="comparison" class="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4" aria-label="选中的配色对比" hidden></div>
+      <p id="history-empty" class="py-6 text-sm text-gray-500">还没有收藏的色彩。粘贴一张图片，成功取色后会自动留在这里。</p>
+      <ul id="history-list" class="mt-4 list-none p-0" aria-label="取色历史记录"></ul>
     </section>
 
-    <dialog id="note-dialog" class="note-dialog" aria-labelledby="note-title">
+    <dialog id="note-dialog" class="note-dialog m-auto max-h-[calc(100%-40px)] w-[min(520px,calc(100%-40px))] overflow-auto rounded-2xl border border-gray-200 bg-white p-8 text-black shadow-xl" aria-labelledby="note-title">
       <form id="note-form">
-        <h2 id="note-title">色卡备注</h2>
-        <p id="note-name" class="help"></p>
-        <label for="note-input">记下这组颜色的用途或灵感</label>
-        <textarea id="note-input" maxlength="500" rows="5" aria-describedby="note-help" placeholder="例如：雨天的海岸，适合背景与标题配色。" autofocus></textarea>
-        <p id="note-help" class="help">最多 500 字；留空保存即可清除备注。仅保存在此浏览器，不写入下载的 PNG。</p>
-        <div class="note-actions">
+        <h2 id="note-title" class="mb-2 text-xl font-bold">色卡备注</h2>
+        <p id="note-name" class="mt-1 text-xs text-gray-500"></p>
+        <label for="note-input" class="mb-2 mt-4 block text-sm font-medium">记下这组颜色的用途或灵感</label>
+        <textarea id="note-input" class="block w-full resize-y rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm leading-relaxed text-black [font:inherit]" maxlength="500" rows="5" aria-describedby="note-help" placeholder="例如：雨天的海岸，适合背景与标题配色。" autofocus></textarea>
+        <p id="note-help" class="mt-1 text-xs text-gray-500">最多 500 字；留空保存即可清除备注。仅保存在此浏览器，不写入下载的 PNG。</p>
+        <div class="mt-6 flex items-center justify-end gap-2">
           <button id="note-cancel" class="text-button" type="button">取消</button>
-          <button class="download-button" type="submit">保存备注</button>
+          <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-black bg-black px-6 py-3 text-[15px] font-semibold text-white transition-colors duration-150 hover:border-gray-800 hover:bg-gray-800" type="submit">保存备注</button>
         </div>
       </form>
     </dialog>
 
-    <aside class="method-note" aria-label="取色方法">
-      <h2>关于这两种颜色</h2>
-      <p>平均色在线性 sRGB 中按透明度加权计算；互补色在 OKLCH 中将色相旋转 180°，保留明度，并在需要时降低彩度以适应 sRGB 色域。完全透明的像素不参与取色。黑、白、灰没有有效色相，生成的补色仍为原来的中性色。</p>
-      <p id="gamut-note" hidden></p>
-    </aside>
-    <noscript><p class="noscript-note">请启用 JavaScript，以粘贴图片、分析色彩和下载纯色图。</p></noscript>
+    <section id="method" class="mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-6 transition-[border-color,box-shadow] duration-300 hover:border-gray-300 hover:shadow-sm md:p-8" aria-labelledby="method-title">
+      <div class="mb-6 flex items-center gap-4">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
+        </span>
+        <h2 id="method-title" class="flex-1 text-lg font-bold tracking-tight">关于这两种颜色</h2>
+      </div>
+      <p class="max-w-[70ch] text-[15px] text-gray-600">平均色在线性 sRGB 中按透明度加权计算；互补色在 OKLCH 中将色相旋转 180°，保留明度，并在需要时降低彩度以适应 sRGB 色域。完全透明的像素不参与取色。黑、白、灰没有有效色相，生成的补色仍为原来的中性色。</p>
+      <p id="gamut-note" class="mt-4 rounded-lg bg-gray-50 px-4 py-2 text-[13px] text-gray-800" hidden></p>
+    </section>
+
+    <section class="mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-6 text-center transition-[border-color,box-shadow] duration-300 hover:border-gray-300 hover:shadow-sm md:p-8" aria-labelledby="features-title">
+      <h2 id="features-title" class="mb-8 text-2xl font-extrabold tracking-tight sm:text-3xl">为什么选择 cloor？</h2>
+      <div class="grid gap-8 md:grid-cols-3">
+        <div class="grid justify-items-center gap-2">
+          <span class="mb-1 grid h-12 w-12 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+          </span>
+          <h3 class="text-lg font-semibold">本地计算</h3>
+          <p class="text-sm text-gray-600">图片不发送到任何服务器，解码与取色全部在浏览器内完成。</p>
+        </div>
+        <div class="grid justify-items-center gap-2">
+          <span class="mb-1 grid h-12 w-12 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/></svg>
+          </span>
+          <h3 class="text-lg font-semibold">感知均匀</h3>
+          <p class="text-sm text-gray-600">平均色在线性 sRGB 中计算，互补色在 OKLCH 中旋转色相 180°，保留感知明度。</p>
+        </div>
+        <div class="grid justify-items-center gap-2">
+          <span class="mb-1 grid h-12 w-12 place-items-center rounded-xl bg-black text-white" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>
+          </span>
+          <h3 class="text-lg font-semibold">打开即用</h3>
+          <p class="text-sm text-gray-600">纯静态页面，Rust 核心编译为 WebAssembly，无需安装，粘贴图片即可取色。</p>
+        </div>
+      </div>
+    </section>
+    <noscript><p class="p-4 text-center text-red-600">请启用 JavaScript，以粘贴图片、分析色彩和下载纯色图。</p></noscript>
   </main>
 
-  <footer class="page-footer">
-    <p class="foot-tagline">取色，而非重绘。</p>
-    <p class="foot-meta"><span>cloor · 私人的色彩工作台</span><span>图像不离开浏览器 · 历史仅存色值</span></p>
+  <footer class="grid justify-items-center gap-2 border-t border-gray-200 px-4 py-8 text-center text-gray-500">
+    <p class="text-[15px] font-semibold text-gray-600">取色，而非重绘。</p>
+    <p class="flex flex-wrap justify-center gap-2 text-xs"><span>cloor · 私人的色彩工作台</span><span>图像不离开浏览器 · 历史仅存色值</span></p>
+    <a class="grid h-10 w-10 place-items-center rounded-lg text-gray-500 transition-colors duration-150 hover:bg-gray-50 hover:text-gray-800" href="https://github.com/FactrueSolin/cloor" target="_blank" rel="noopener noreferrer" aria-label="cloor 的 GitHub 仓库">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+    </a>
+    <p class="text-xs">© 2026 cloor · 色彩工作台</p>
   </footer>
 </body>
 </html>

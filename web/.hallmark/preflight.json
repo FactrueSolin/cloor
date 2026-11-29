@@ -1,12 +1,12 @@
 {
   "date": "2026-11-29",
   "scope": "web/",
-  "signals": "Custom complementary-duotone OKLCH tokens embedded in style.css; system fonts only; favicon.svg/png assets.",
-  "framework": "vanilla HTML, CSS and JavaScript",
-  "fonts": "local system heavy sans display, sans body, mono wordmark/data; no remote requests",
-  "motion": "restrained button press + complement-swap hover; reduced-motion supported",
+  "signals": "Tailwind v4.3.5 build-time CLI; input web/tailwind.css (@layer components for app.js semantic hooks), generated web/style.css committed; stock gray palette = Actrue DNA; system fonts only.",
+  "framework": "vanilla HTML, CSS and JavaScript; Tailwind CLI as devDependency (runtime stays pure static)",
+  "fonts": "system grotesque display + body (Inter role per Actrue DNA), mono data; no remote requests",
+  "motion": "restrained color/border/shadow transitions + button press; reduced-motion supported",
   "audience": "personal artist reference",
   "use": "paste an image to extract its average color and generate its complement",
-  "tone": "bold chromatic editorial",
-  "constraints": "Only web/ assets. Tokens embedded in style.css (three-asset contract). Zero network resources. app.js DOM hooks (IDs, classes, data attributes) are frozen."
+  "tone": "utilitarian monochrome (Actrue DNA)",
+  "constraints": "Only web/ assets deployed (tailwind.css input excluded via .assetsignore). Zero network resources at runtime. app.js DOM hooks (IDs, classes, data attributes) are frozen. CSS artifact committed; CI rebuilds it like WASM."
 }

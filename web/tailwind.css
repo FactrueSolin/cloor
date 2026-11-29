@@ -1,0 +1,103 @@
+/*! Hallmark · macrostructure: Workbench (app page) · tone: utilitarian monochrome
+ * theme: studied-DNA (source: https://actrue.sereniblue.com/) · studied: yes · DNA-source: url
+ * Tailwind v4 build-time CLI; the stock gray palette IS the reference palette (replaces hand-mapped OKLCH tokens)
+ * generated artifact: web/style.css (committed, same pattern as web/wasm/); runtime stays zero-network static
+ * system fonts only (zero network resources) — Tailwind default font-sans plays the Inter role
+ * nav: N1 sticky bar · footer: Ft1 centered minimal · genre: modern-minimal
+ * gates 3/42 exemption: feature trio + sticky bar are the user-requested reference DNA
+ * pre-emit critique: P5 H4 E5 S4 R5 V4
+ */
+@import "tailwindcss" source(none);
+@source "./index.html";
+@source "./app.js";
+
+@layer base {
+  html, body { overflow-x: clip; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  button { white-space: nowrap; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:focus-visible, a:focus-visible, [tabindex]:focus-visible,
+  textarea:focus-visible, input:focus-visible {
+    outline: 2px solid var(--color-black);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 { overflow-wrap: anywhere; min-width: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    button:active:not(:disabled) { transform: none; }
+  }
+}
+
+@layer components {
+  /* Semantic hooks for app.js-generated nodes (browser_smoke.py queries these classes). */
+  .text-button {
+    @apply min-h-10 rounded-lg px-2 py-2 text-sm font-medium text-gray-600 transition-colors duration-150 hover:bg-gray-100 hover:text-black;
+  }
+  .history-row {
+    @apply flex flex-wrap items-center gap-4 border-b border-gray-200 py-3 last:border-b-0;
+  }
+  .history-select {
+    @apply flex min-h-11 min-w-0 flex-[1_1_240px] cursor-pointer items-center gap-2;
+  }
+  .history-select input {
+    @apply h-[18px] w-[18px] shrink-0 accent-black;
+  }
+  .history-name {
+    @apply min-w-0 wrap-anywhere text-sm font-medium;
+  }
+  .history-meta {
+    @apply block text-xs font-normal text-gray-500;
+  }
+  .history-pair {
+    @apply flex shrink-0 overflow-hidden rounded-lg border border-gray-200;
+  }
+  .history-chip {
+    @apply h-10 w-8;
+  }
+  .history-actions {
+    @apply flex gap-1;
+  }
+  .card-note {
+    @apply wrap-anywhere whitespace-pre-wrap text-sm text-gray-600;
+  }
+  .history-row > .card-note {
+    @apply basis-full;
+  }
+  .comparison-card {
+    @apply min-w-0;
+  }
+  .comparison-card h3 {
+    @apply mb-2 text-sm font-semibold;
+  }
+  .comparison-swatch {
+    @apply h-[100px] rounded-lg border border-gray-200;
+  }
+  .comparison-caption {
+    @apply flex items-center justify-between gap-2 py-2 text-xs text-gray-500;
+  }
+  .comparison-caption code {
+    @apply font-mono text-black;
+  }
+  .comparison-card .card-note {
+    @apply mt-1 text-[13px];
+  }
+
+  /* Complex interactive surfaces that utilities cannot express inline. */
+  .drop-zone {
+    @apply relative grid min-h-[280px] cursor-pointer place-items-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 p-6 text-black transition-colors duration-150 hover:border-gray-400 lg:h-80;
+  }
+  .drop-zone[data-dragging="true"] {
+    @apply border-solid border-black bg-gray-100;
+  }
+  .drop-zone img {
+    @apply h-full max-h-[360px] min-h-0 w-full rounded-lg object-contain;
+  }
+  .drop-zone:has(img:not([hidden])) {
+    @apply border-solid bg-white p-4 pb-12;
+  }
+  .note-dialog::backdrop {
+    @apply bg-black/45;
+  }
+}

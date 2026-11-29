@@ -1,0 +1,11 @@
+{
+  "name": "cloor",
+  "private": true,
+  "description": "Dev-time tooling only. The deployed site is pure static assets with zero runtime dependencies.",
+  "scripts": {
+    "build:css": "tailwindcss -i web/tailwind.css -o web/style.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5"
+  }
+}

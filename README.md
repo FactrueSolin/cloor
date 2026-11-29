@@ -6,9 +6,9 @@
 
 ## 运行
 
-项目没有服务端代码：Rust 核心只编译为浏览器 WASM，站点是纯静态资源。需要支持 Rust 2024 edition 的工具链（建议当前 stable）来构建 WASM；页面运行时零 Node 依赖、无前端打包工具、外部字体或网络资源。
+项目没有服务端代码：Rust 核心只编译为浏览器 WASM，站点是纯静态资源。需要支持 Rust 2024 edition 的工具链（建议当前 stable）来构建 WASM；CSS 由 Tailwind v4 CLI 在开发期编译（仅重建 CSS 时需要 Node）。两种产物均已入库，页面运行时零 Node 依赖、无打包工具、外部字体或网络资源。
 
-WASM 产物已入库（`web/wasm/`，约 955 KB，gzip 后约 319 KB），克隆后无需构建即可本地预览：
+WASM 与 CSS 产物已入库（`web/wasm/`，约 955 KB，gzip 后约 319 KB；`web/style.css`，约 25 KB），克隆后无需构建即可本地预览：
 
 ```sh
 npx wrangler@4 dev
@@ -49,6 +49,17 @@ wasm-bindgen --target web --out-dir web/wasm target/wasm32-unknown-unknown/relea
 
 `wasm-bindgen` CLI 版本必须与 `Cargo.toml` 中锁定的 `wasm-bindgen = "=0.2.121"` 一致（`cargo install wasm-bindgen-cli --version 0.2.121`）；升级时两者同步。产物请一并提交。
 
+## 重建 CSS
+
+`web/style.css` 是 Tailwind v4 的构建产物，源文件为 `web/tailwind.css`（工具类从 `web/index.html` 与 `web/app.js` 扫描）。产物已入库，日常运行无需重建。修改页面结构或样式后：
+
+```sh
+npm ci
+npm run build:css
+```
+
+`@tailwindcss/cli` 在 `package.json` 中锁定为 `4.3.5`，仅为 devDependency，不参与页面运行时。`app.js` 动态生成节点的语义类（`.history-row`、`.comparison-card` 等）定义在 `web/tailwind.css` 的 `@layer components` 中，浏览器测试依赖这些类名，请勿改动。产物请一并提交。
+
 ## 部署到 Cloudflare Workers
 
 纯静态托管（assets-only，无 Worker 脚本），免费套餐即可，无 CPU 计费、无 KV/R2/D1：
@@ -71,7 +82,7 @@ npx wrangler@4 deploy
 
 ### 推送即自动构建部署
 
-`.github/workflows/deploy.yml`：推送到 `master` 后 GitHub Actions 自动执行 fmt/clippy、原生核心测试、从 Rust 源码重建 WASM、WASM 对拍测试，然后 `wrangler deploy`。需要在仓库 Secrets 中配置：
+`.github/workflows/deploy.yml`：推送到 `master` 后 GitHub Actions 自动执行 fmt/clippy、原生核心测试、从 Rust 源码重建 WASM、WASM 对拍测试、从 `web/tailwind.css` 重建 CSS，然后 `wrangler deploy`。需要在仓库 Secrets 中配置：
 
 - `CLOUDFLARE_API_TOKEN`：Cloudflare API 令牌（权限 Account → Workers Scripts → Edit 与 Zone → Workers Routes → Edit，可用 “Edit Cloudflare Workers” 模板创建）；
 - `CLOUDFLARE_ACCOUNT_ID`：Cloudflare 账户 ID。
@@ -86,6 +97,8 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 node --check web/app.js
 ```
+
+修改 `web/tailwind.css` 或 `web/index.html` 后需 `npm run build:css` 重建并提交 `web/style.css`。
 
 Rust 测试在本机原生运行，覆盖线性平均、Alpha 权重、中性色、色相旋转、色域映射、16 位 PNG 精度、解码预算、动画首帧、上传错误和 PNG 导出像素／尺寸——与浏览器 WASM 是同一份核心代码。
 
